@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6
+    container_name: fashion_mongodb
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - fashion-network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: fashion_server
+    ports:
+      - '5000:5000'
+    environment:
+      MONGODB_URI: mongodb://admin:password123@mongodb:27017/fashion-db?authSource=admin
+      JWT_SECRET: your_jwt_secret_key_here
+      PAYSTACK_SECRET_KEY: your_paystack_secret_key_here
+      NODE_ENV: development
+    depends_on:
+      - mongodb
+    networks:
+      - fashion-network
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: fashion_client
+    ports:
+      - '3000:3000'
+    environment:
+      VITE_API_URL: http://localhost:5000
+    depends_on:
+      - server
+    networks:
+      - fashion-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  fashion-network:
+    driver: bridge
